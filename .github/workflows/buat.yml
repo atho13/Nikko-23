@@ -61,19 +61,21 @@ jobs:
         working-directory: sdk
         run: |
           rm -rf package/feeds/nikki/mihomo-alpha package/feeds/nikki/mihomo-meta package/feeds/nikki/nikki
-          make package/feeds/nikki/luci-app-nikki/compile -j$(nproc) V=s
+          sed -i 's/+nikki//g' feeds/nikki/luci-app-nikki/Makefile
+          make package/feeds/nikki/luci-app-nikki/compile -j1 V=s
+          sed -i 's/^LUCI_DEPENDS:=.*/& +nikki/' feeds/nikki/luci-app-nikki/Makefile
 
       - name: Collect custom luci-app-nikki IPK and fetch prebuilt nikki IPK
         id: meta
         run: |
-          mkdir -p out
+          mkdir -p out tmp_nikki
           find sdk/bin/packages -type f -name "luci-app-nikki_*.ipk" -exec cp {} out/ \;
-          curl -fsSL "https://github.com" \
-            | grep -oE 'https://[^"]+openwrt-24\.10[^"]*aarch64_generic[^"]*\.tar\.gz' \
+          ASSET_URL=$(curl -fsSL "https://github.com" \
+            | grep -oE '"browser_download_url":[[:space:]]*"[^"]*openwrt-24\.10[^"]*aarch64_generic[^"]*\.tar\.gz"' \
             | head -n1 \
-            | xargs -r curl -fsSL -o nikki-24.10.tar.gz
-          tar -xzf nikki-24.10.tar.gz --wildcards -O '*nikki_*.ipk' > /dev/null 2>&1 || true
-          mkdir -p tmp_nikki
+            | cut -d'"' -f4)
+          echo "Downloading: ${ASSET_URL}"
+          curl -fsSL "${ASSET_URL}" -o nikki-24.10.tar.gz
           tar -xzf nikki-24.10.tar.gz -C tmp_nikki
           find tmp_nikki -type f -name "nikki_*.ipk" ! -name "luci-app-nikki_*.ipk" -exec cp {} out/ \;
           ls -lh out/
