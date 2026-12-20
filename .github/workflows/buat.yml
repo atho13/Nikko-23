@@ -11,6 +11,10 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
+
+      - name: Checkout custom LuCI files
+        uses: actions/checkout@v4
+    
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -33,6 +37,12 @@ jobs:
           ./scripts/feeds install -p packages yq curl ca-bundle ip-full
           ./scripts/feeds install -a -p nikki
 
+      - name: Apply custom LuCI UI (htdocs only)
+        run: |
+          if [ -d custom/htdocs ]; then
+            cp -rf custom/htdocs/* sdk/feeds/nikki/luci-app-nikki/htdocs/
+          fi
+          
       - name: Configure SDK for Nikki (without kmods)
         working-directory: sdk
         run: |
