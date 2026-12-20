@@ -32,8 +32,8 @@ jobs:
         working-directory: sdk
         run: |
           echo "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main" >> feeds.conf.default
-          ./scripts/feeds update nikki
-          ./scripts/feeds install -a -p nikki
+          ./scripts/feeds update luci nikki
+          ./scripts/feeds install -p nikki nikki luci-app-nikki
 
       - name: Apply custom LuCI UI and extra depends
         run: |
