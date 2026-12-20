@@ -46,34 +46,36 @@ jobs:
           sed -i 's/^LUCI_DEPENDS:=.*/& +luci-compat +luci-lua-runtime/' \
             sdk/feeds/nikki/luci-app-nikki/Makefile
 
-      - name: Configure SDK for Nikki only (without kmods)
+      - name: Configure SDK for luci-app-nikki only
         working-directory: sdk
         run: |
           cat >> .config << 'EOF'
           CONFIG_ALL_NONSHARED=n
           CONFIG_ALL_KMODS=n
           CONFIG_ALL=n
-          CONFIG_PACKAGE_nikki=m
           CONFIG_PACKAGE_luci-app-nikki=m
           EOF
           make defconfig
 
-      - name: Compile Nikki and LuCI app
+      - name: Compile luci-app-nikki only (skip compiling mihomo core)
         working-directory: sdk
         run: |
-          make package/feeds/nikki/nikki/compile -j$(nproc) V=s || \
-            make package/feeds/nikki/nikki/compile -j1 V=s
-          make package/feeds/nikki/luci-app-nikki/compile -j$(nproc) V=s || \
-            make package/feeds/nikki/luci-app-nikki/compile -j1 V=s
+          rm -rf package/feeds/nikki/mihomo-alpha package/feeds/nikki/mihomo-meta package/feeds/nikki/nikki
+          make package/feeds/nikki/luci-app-nikki/compile -j$(nproc) V=s
 
-      - name: Collect IPK files and build release metadata
+      - name: Collect custom luci-app-nikki IPK and fetch prebuilt nikki IPK
         id: meta
         run: |
           mkdir -p out
-          find sdk/bin/packages -type f \( \
-            -name "nikki_*.ipk" -o \
-            -name "luci-app-nikki_*.ipk" \
-          \) -exec cp {} out/ \;
+          find sdk/bin/packages -type f -name "luci-app-nikki_*.ipk" -exec cp {} out/ \;
+          curl -fsSL "https://github.com" \
+            | grep -oE 'https://[^"]+openwrt-24\.10[^"]*aarch64_generic[^"]*\.tar\.gz' \
+            | head -n1 \
+            | xargs -r curl -fsSL -o nikki-24.10.tar.gz
+          tar -xzf nikki-24.10.tar.gz --wildcards -O '*nikki_*.ipk' > /dev/null 2>&1 || true
+          mkdir -p tmp_nikki
+          tar -xzf nikki-24.10.tar.gz -C tmp_nikki
+          find tmp_nikki -type f -name "nikki_*.ipk" ! -name "luci-app-nikki_*.ipk" -exec cp {} out/ \;
           ls -lh out/
           NIKKI_VER=$(basename out/nikki_*.ipk | sed -E 's/^nikki_([^_]+)_.*/\1/')
           echo "tag=nikki-23.05-aarch64-${NIKKI_VER}" >> "$GITHUB_OUTPUT"
