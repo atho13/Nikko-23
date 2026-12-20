@@ -1,4 +1,4 @@
-name: Build & Publish Nikki IPK (OpenWrt 23.05 aarch64)
+name: Buat Nikki 23.05
 
 on:
   workflow_dispatch:
@@ -37,11 +37,14 @@ jobs:
           ./scripts/feeds install -p packages yq curl ca-bundle ip-full
           ./scripts/feeds install -a -p nikki
 
-      - name: Apply custom LuCI UI (htdocs only)
+      - name: Apply custom LuCI UI (htdocs, menu.d, controller & view)
         run: |
-          if [ -d custom/htdocs ]; then
-            cp -rf custom/htdocs/* sdk/feeds/nikki/luci-app-nikki/htdocs/
-          fi
+          for dir in htdocs root luasrc; do
+            if [ -d "custom/${dir}" ] && [ -n "$(ls -A "custom/${dir}")" ]; then
+              mkdir -p "sdk/feeds/nikki/luci-app-nikki/${dir}"
+              cp -rf "custom/${dir}/." "sdk/feeds/nikki/luci-app-nikki/${dir}/"
+            fi
+          done
           
       - name: Configure SDK for Nikki (without kmods)
         working-directory: sdk
