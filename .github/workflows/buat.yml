@@ -35,6 +35,7 @@ jobs:
           echo "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main" >> feeds.conf.default
           ./scripts/feeds update packages luci nikki
           ./scripts/feeds install -p packages yq curl ca-bundle ip-full
+          ./scripts/feeds install -p luci luci-compat luci-lua-runtime
           ./scripts/feeds install -a -p nikki
 
       - name: Apply custom LuCI UI (htdocs, menu.d, controller & view)
@@ -45,7 +46,9 @@ jobs:
               cp -rf "custom/${dir}/." "sdk/feeds/nikki/luci-app-nikki/${dir}/"
             fi
           done
-          
+          sed -i 's/^LUCI_DEPENDS:=.*/& +luci-compat +luci-lua-runtime/' \
+            sdk/feeds/nikki/luci-app-nikki/Makefile
+
       - name: Configure SDK for Nikki (without kmods)
         working-directory: sdk
         run: |
@@ -56,6 +59,11 @@ jobs:
           CONFIG_PACKAGE_nikki=m
           CONFIG_PACKAGE_luci-app-nikki=m
           CONFIG_PACKAGE_yq=m
+          CONFIG_PACKAGE_curl=m
+          CONFIG_PACKAGE_ca-bundle=m
+          CONFIG_PACKAGE_ip-full=m
+          CONFIG_PACKAGE_luci-compat=m
+          CONFIG_PACKAGE_luci-lua-runtime=m
           EOF
           make defconfig
 
@@ -63,6 +71,11 @@ jobs:
         working-directory: sdk
         run: |
           make package/yq/compile -j$(nproc) V=s
+          make package/curl/compile -j$(nproc) V=s
+          make package/ca-bundle/compile -j$(nproc) V=s
+          make package/ip-full/compile -j$(nproc) V=s
+          make package/luci-compat/compile -j$(nproc) V=s
+          make package/luci-lua-runtime/compile -j$(nproc) V=s
           make package/luci-app-nikki/compile -j$(nproc) V=s
 
       - name: Collect IPK files and build release metadata
@@ -72,22 +85,15 @@ jobs:
           find sdk/bin/packages -type f \( \
             -name "nikki_*.ipk" -o \
             -name "luci-app-nikki_*.ipk" -o \
-            -name "yq_*.ipk" \
+            -name "yq_*.ipk" -o \
+            -name "curl_*.ipk" -o \
+            -name "libcurl*.ipk" -o \
+            -name "ca-bundle_*.ipk" -o \
+            -name "ip-full_*.ipk" -o \
+            -name "luci-compat_*.ipk" -o \
+            -name "luci-lua-runtime_*.ipk" \
           \) -exec cp {} out/ \;
           ls -lh out/
           NIKKI_VER=$(basename out/nikki_*.ipk | sed -E 's/^nikki_([^_]+)_.*/\1/')
           echo "tag=nikki-23.05-aarch64-${NIKKI_VER}" >> "$GITHUB_OUTPUT"
           echo "ver=${NIKKI_VER}" >> "$GITHUB_OUTPUT"
-
-      - name: Publish IPK to GitHub Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: Nikki OpenWrt 23.05 aarch64 (${{ steps.meta.outputs.ver }})
-          body: |
-            Paket `.ipk` OpenWrt `23.05` (`armsr/armv8` / `aarch64_generic`) tanpa `kmod-*`:
-            - `nikki`
-            - `luci-app-nikki`
-            - `yq`
-          files: out/*.ipk
-          generate_release_notes: false
