@@ -57,19 +57,26 @@ jobs:
           EOF
           make defconfig
 
-      - name: Compile luci-app-nikki only (skip compiling mihomo core)
+      - name: Compile luci-app-nikki only (skip C dependencies)
         working-directory: sdk
         run: |
           rm -rf package/feeds/nikki/mihomo-alpha package/feeds/nikki/mihomo-meta package/feeds/nikki/nikki
-          sed -i 's/+nikki//g' feeds/nikki/luci-app-nikki/Makefile
+          sed -i 's/^LUCI_DEPENDS:=.*/LUCI_DEPENDS:=/' feeds/nikki/luci-app-nikki/Makefile
           make package/feeds/nikki/luci-app-nikki/compile -j1 V=s
-          sed -i 's/^LUCI_DEPENDS:=.*/& +nikki/' feeds/nikki/luci-app-nikki/Makefile
 
-      - name: Collect custom luci-app-nikki IPK and fetch prebuilt nikki IPK
+      - name: Patch Depends inside luci-app-nikki IPK and fetch prebuilt nikki IPK
         id: meta
         run: |
-          mkdir -p out tmp_nikki
-          find sdk/bin/packages -type f -name "luci-app-nikki_*.ipk" -exec cp {} out/ \;
+          mkdir -p out tmp_nikki tmp_ipk
+          LUCI_IPK=$(find sdk/bin/packages -type f -name "luci-app-nikki_*.ipk" | head -n1)
+          tar -xzf "${LUCI_IPK}" -C tmp_ipk
+          mkdir -p tmp_ipk/ctrl
+          tar -xzf tmp_ipk/control.tar.gz -C tmp_ipk/ctrl
+          sed -i 's/^Depends:.*/Depends: libc, luci-base, luci-compat, luci-lua-runtime, nikki/' tmp_ipk/ctrl/control
+          tar -czf tmp_ipk/control.tar.gz -C tmp_ipk/ctrl .
+          rm -rf tmp_ipk/ctrl
+          tar -czf "out/$(basename "${LUCI_IPK}")" -C tmp_ipk debian-binary control.tar.gz data.tar.gz
+
           ASSET_URL=$(curl -fsSL "https://api.github.com/repos/nikkinikki-org/OpenWrt-nikki/releases/latest" \
             | grep -oE '"browser_download_url":[[:space:]]*"[^"]*openwrt-24\.10[^"]*aarch64_generic[^"]*\.tar\.gz"' \
             | head -n1 \
