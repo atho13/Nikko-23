@@ -85,6 +85,7 @@ jobs:
           curl -fsSL "${ASSET_URL}" -o nikki-24.10.tar.gz
           tar -xzf nikki-24.10.tar.gz -C tmp_nikki
           find tmp_nikki -type f -name "nikki_*.ipk" ! -name "luci-app-nikki_*.ipk" -exec cp {} out/ \;
+          find tmp_nikki -type f -name "mihomo-meta_*.ipk" -exec cp {} out/ \;
           ls -lh out/
           NIKKI_VER=$(basename out/nikki_*.ipk | sed -E 's/^nikki_([^_]+)_.*/\1/')
           echo "tag=nikki-23.05-aarch64-${NIKKI_VER}" >> "$GITHUB_OUTPUT"
