@@ -89,7 +89,7 @@ jobs:
           NIKKI_VER=$(basename out/nikki_*.ipk | sed -E 's/^nikki_([^_]+)_.*/\1/')
           echo "tag=nikki-23.05-aarch64-${NIKKI_VER}" >> "$GITHUB_OUTPUT"
           echo "ver=${NIKKI_VER}" >> "$GITHUB_OUTPUT"
-
+          
       - name: Publish IPK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
