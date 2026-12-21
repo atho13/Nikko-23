@@ -70,7 +70,7 @@ jobs:
         run: |
           mkdir -p out tmp_nikki
           find sdk/bin/packages -type f -name "luci-app-nikki_*.ipk" -exec cp {} out/ \;
-          ASSET_URL=$(curl -fsSL "https://github.com" \
+          ASSET_URL=$(curl -fsSL "https://api.github.com/repos/nikkinikki-org/OpenWrt-nikki/releases/latest" \
             | grep -oE '"browser_download_url":[[:space:]]*"[^"]*openwrt-24\.10[^"]*aarch64_generic[^"]*\.tar\.gz"' \
             | head -n1 \
             | cut -d'"' -f4)
