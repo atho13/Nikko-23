@@ -78,7 +78,7 @@ jobs:
           tar -czf "out/$(basename "${LUCI_IPK}")" -C tmp_ipk debian-binary control.tar.gz data.tar.gz
 
           ASSET_URL=$(curl -fsSL "https://api.github.com/repos/nikkinikki-org/OpenWrt-nikki/releases/latest" \
-            | grep -oE '"browser_download_url":[[:space:]]*"[^"]*openwrt-24\.10[^"]*aarch64_generic[^"]*\.tar\.gz"' \
+            | grep -oE '"browser_download_url":[[:space:]]*"[^"]*aarch64_generic-openwrt-24\.10\.tar\.gz"' \
             | head -n1 \
             | cut -d'"' -f4)
           echo "Downloading: ${ASSET_URL}"
